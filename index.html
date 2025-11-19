@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Связанные сделки</title>
+
+    <script src="https://api.bitrix24.com/api/v1/"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 15px;
+            background: #f5f7f8;
+        }
+        h2 { margin-bottom: 20px; }
+
+        table {
+            width: 100%;
+            background: #fff;
+            border-collapse: collapse;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        th, td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e5e5e5;
+        }
+        th { background: #f0f0f0; text-align: left; }
+        tr:hover { background: #fafafa; }
+        a { color: #0b78d0; text-decoration: none; font-weight: bold; }
+    </style>
+</head>
+
+<body>
+<h2>Связанные сделки</h2>
+
+<div id="output">Загрузка...</div>
+
+<script>
+    // извлекаем company_id из URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const companyId = urlParams.get("company_id");
+
+    if (!companyId) {
+        document.getElementById("output").innerHTML = "<b>Ошибка:</b> company_id не передан.";
+    }
+
+    // UF-поле из сделки
+    const UF_FIELD = "UF_CRM_1763590577";
+
+    BX24.init(function () {
+        BX24.callMethod(
+            "crm.deal.list",
+            {
+                filter: {
+                    [UF_FIELD]: companyId
+                },
+                select: ["ID", "TITLE", "STAGE_ID", "OPPORTUNITY"]
+            },
+            function (result) {
+
+                if (result.error()) {
+                    document.getElementById("output").innerHTML =
+                        "Ошибка API: " + result.error();
+                    return;
+                }
+
+                const deals = result.data();
+
+                if (!deals.length) {
+                    document.getElementById("output").innerHTML =
+                        "Сделок не найдено.";
+                    return;
+                }
+
+                let html = `
+                    <table>
+                        <tr>
+                            <th>ID</th>
+                            <th>Название</th>
+                            <th>Стадия</th>
+                            <th>Сумма</th>
+                            <th>Открыть</th>
+                        </tr>
+                `;
+
+                deals.forEach(d => {
+                    html += `
+                        <tr>
+                            <td>${d.ID}</td>
+                            <td>${d.TITLE}</td>
+                            <td>${d.STAGE_ID}</td>
+                            <td>${d.OPPORTUNITY || 0}</td>
+                            <td><a href="/crm/deal/details/${d.ID}/" target="_blank">Открыть</a></td>
+                        </tr>
+                    `;
+                });
+
+                html += "</table>";
+
+                document.getElementById("output").innerHTML = html;
+
+                // подгоняем высоту iframe под контент
+                BX24.resizeWindow(document.body.scrollHeight + 50);
+            }
+        );
+    });
+</script>
+
+</body>
+</html>
